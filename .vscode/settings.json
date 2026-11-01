@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "229E-PorLawRuayMaiWaiLaew-ForDemocracy.slnx"
+    "dotnet.defaultSolution": "229E-PorLawRuayMaiWaiLaew-LifeAsThaiBallot.slnx"
 }
