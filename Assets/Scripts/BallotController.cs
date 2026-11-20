@@ -10,9 +10,11 @@ public class BallotController : MonoBehaviour
     public float dragCoefficient = 0.5f;
     private Rigidbody2D rb;
 
-    // ── Zone Air Resistance ──
-    private bool inAirResistanceZone = false;
+    [Header("Forward Boost Settings")]
+    [SerializeField, Min(0f)] private float maxZoneAdvance = 5f;
+    private float startX;
     private float zoneDragCoefficient = 0f;
+    private float zoneForwardSpeed;
     private Vector2 externalForce = Vector2.zero;
 
     [Header("Game Over Settings")]
@@ -24,6 +26,7 @@ public class BallotController : MonoBehaviour
     {
         gameoverCanvas.enabled = false;
         rb = GetComponent<Rigidbody2D>();
+        startX = rb.position.x;
     }
 
     void Update()
@@ -48,16 +51,16 @@ public class BallotController : MonoBehaviour
     {
         if (isGameOver) return;
 
-        // Air Resistance ปกติ
-        Vector2 velocity = rb.velocity;
-        Vector2 dragForce = -velocity * (airDensity * dragCoefficient);
-        rb.AddForce(dragForce);
+        float totalDrag = Mathf.Max(0f, airDensity * dragCoefficient + zoneDragCoefficient);
+        rb.AddForce(-rb.linearVelocity * totalDrag);
 
-        // Air Resistance พิเศษ (เฉพาะในโซน)
-        if (inAirResistanceZone)
+        if (zoneForwardSpeed > 0f)
         {
-            Vector2 zoneDragForce = -zoneDragCoefficient * rb.velocity;
-            rb.AddForce(zoneDragForce);
+            // Taper off before moving too far from the starting position.
+            float remainingDistance = Mathf.Max(0f, startX + maxZoneAdvance - rb.position.x);
+            float targetSpeed = Mathf.Min(zoneForwardSpeed, remainingDistance * 2f);
+            float acceleration = (targetSpeed - rb.linearVelocity.x) * 5f;
+            rb.AddForce(Vector2.right * (rb.mass * acceleration));
         }
 
         rb.AddForce(externalForce);
@@ -70,21 +73,21 @@ public class BallotController : MonoBehaviour
 
     void Flap()
     {
-        rb.velocity = new Vector2(rb.velocity.x, 0);
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0);
         rb.AddForce(Vector2.up * flapForce, ForceMode2D.Impulse);
     }
 
     // ── เรียกจาก AirResistanceZone ──
-    public void EnterZone(float b)
+    public void EnterZone(float dragAdjustment, float forwardSpeed = 0f)
     {
-        inAirResistanceZone = true;
-        zoneDragCoefficient = b;
+        zoneDragCoefficient = dragAdjustment;
+        zoneForwardSpeed = Mathf.Max(0f, forwardSpeed);
     }
 
     public void ExitZone()
     {
-        inAirResistanceZone = false;
         zoneDragCoefficient = 0f;
+        zoneForwardSpeed = 0f;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)

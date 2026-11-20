@@ -12,4 +12,5 @@ EditorBuildSettings:
     path: Assets/Scenes/FirstScene.unity
     guid: 5939e873ea4ea614487a3ec91e209c23
   m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

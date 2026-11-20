@@ -1,52 +1,167 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class MasterObstacleSpawner : MonoBehaviour
 {
     [Header("Pool of Obstacles")]
-    // ลาก Prefab อุปสรรคทั้ง 5 แบบมาใส่ในลิสต์นี้ที่หน้า Inspector
-    public List<GameObject> obstaclePrefabs; 
+    public List<GameObject> obstaclePrefabs;
 
-    [Header("Spawn Settings")]
-    public float spawnRate = 2.5f;     // สร้างทุกๆ กี่วินาที
-    public float heightOffset = 3f;    // ระยะสุ่มความสูง (Y) เพื่อให้ไม่เกิดที่เดิมซ้ำๆ
-    
-    private float timer = 0;
+    [Header("Single Obstacle Settings")]
+    public float spawnRate = 2.5f;
+    public float heightOffset = 3f;
 
-    void Start()
+    [Header("Map Chunk Settings")]
+    [SerializeField] private bool useMapChunks;
+    [SerializeField, Min(0.1f)] private float laneSpacing = 6.4f;
+    [SerializeField, Min(0.1f)] private float columnSpacing = 6f;
+    [SerializeField, Min(0.1f)] private float scrollSpeed = 2.4f;
+    [SerializeField, Min(0.1f)] private float distanceToMaxDifficulty = 240f;
+    [SerializeField, Min(0.01f)] private float chunkObstacleScale = 0.38f;
+    [SerializeField, Min(0.01f)] private float maxDifficultyObstacleScale = 0.43f;
+    [SerializeField, Min(0f)] private float cleanupDistance = 55f;
+
+    private readonly List<GameObject> availablePrefabs = new();
+    private readonly Queue<(Transform Root, Vector3 Origin, float StartDistance)> activeChunks = new();
+    private Camera gameplayCamera;
+    private float timer;
+    private float distance;
+    private float nextChunkDistance;
+
+    private void Start()
     {
-        // เริ่มเกมมาให้ส่งอุปสรรคออกมาทักทายอันแรกเลย
+        if (useMapChunks)
+        {
+            gameplayCamera = Camera.main;
+            if (obstaclePrefabs != null)
+                availablePrefabs.AddRange(obstaclePrefabs.FindAll(prefab => prefab != null));
+
+            if (availablePrefabs.Count == 0)
+                return;
+
+            SpawnChunk(0f);
+            nextChunkDistance = ChunkLength;
+            return;
+        }
+
         SpawnRandomObstacle();
     }
 
-    void Update()
+    private float ColumnSpacing => Mathf.Max(0.1f, columnSpacing);
+    private float ChunkLength => ColumnSpacing * MapChunk.ColumnCount;
+
+    private void Update()
     {
-        if (timer < spawnRate)
+        if (useMapChunks)
         {
-            timer += Time.deltaTime;
+            if (availablePrefabs.Count > 0)
+                UpdateChunks();
+
+            return;
         }
-        else
+
+        timer += Time.deltaTime;
+        if (timer >= spawnRate)
         {
             SpawnRandomObstacle();
-            timer = 0;
+            timer = 0f;
         }
     }
 
-    void SpawnRandomObstacle()
+    private void UpdateChunks()
     {
-        if (obstaclePrefabs.Count > 0)
+        distance += Mathf.Max(0.1f, scrollSpeed) * Time.deltaTime;
+        while (distance >= nextChunkDistance)
         {
-            // 1. สุ่มเลือกอุปสรรคจาก List
-            int randomIndex = Random.Range(0, obstaclePrefabs.Count);
-            GameObject selectedPrefab = obstaclePrefabs[randomIndex];
-
-            // 2. คำนวณตำแหน่งเกิด (X คือตำแหน่ง Spawner, Y คือสุ่ม)
-            float randomY = transform.position.y + Random.Range(-heightOffset, heightOffset);
-            Vector3 spawnPos = new Vector3(transform.position.x, randomY, transform.position.z);
-
-            // 3.สร้างอุปสรรคออกมาในฉาก (แก้ไขตรงนี้!)
-            // ใช้ selectedPrefab.transform.rotation เพื่อให้มันหันหน้าตามที่ตั้งไว้ใน Prefab ครับ
-            Instantiate(selectedPrefab, spawnPos, selectedPrefab.transform.rotation);
+            SpawnChunk(nextChunkDistance);
+            nextChunkDistance += ChunkLength;
         }
+
+        float lifetimeDistance = Mathf.Max(0f, cleanupDistance) + ChunkLength;
+        while (activeChunks.Count > 0 && distance - activeChunks.Peek().StartDistance >= lifetimeDistance)
+            Destroy(activeChunks.Dequeue().Root.gameObject);
+
+        foreach (var chunk in activeChunks)
+            chunk.Root.position = chunk.Origin + Vector3.left * (distance - chunk.StartDistance);
+    }
+
+    private void SpawnChunk(float startDistance)
+    {
+        float difficulty = Mathf.Clamp01(startDistance / Mathf.Max(0.1f, distanceToMaxDifficulty));
+        float obstacleScale = Mathf.Lerp(chunkObstacleScale, maxDifficultyObstacleScale, difficulty);
+
+        Transform root = new GameObject("Map Chunk").transform;
+        root.SetParent(transform, false);
+
+        bool alignToScreen = gameplayCamera != null && gameplayCamera.orthographic;
+        float halfHeight = Mathf.Max(0.1f, laneSpacing);
+        if (alignToScreen)
+        {
+            float depth = gameplayCamera.WorldToViewportPoint(transform.position).z;
+            Vector3 rightEdge = gameplayCamera.ViewportToWorldPoint(new Vector3(1f, 0.5f, depth));
+            root.position = new Vector3(rightEdge.x, rightEdge.y, transform.position.z);
+            halfHeight = gameplayCamera.orthographicSize;
+        }
+
+        float leftEdge = root.position.x;
+        for (int column = 0; column < MapChunk.ColumnCount; column++)
+        {
+            GameObject prefab = availablePrefabs[Random.Range(0, availablePrefabs.Count)];
+            var layout = MapChunk.RollColumn(ColumnSpacing, halfHeight * 2f, difficulty);
+
+            float x = column * ColumnSpacing;
+            float middleBottom = layout.CenterY - layout.MiddleHalfHeight;
+            float middleTop = layout.CenterY + layout.MiddleHalfHeight;
+            float gap = layout.HasMiddle ? layout.GapHeight : layout.GapHeight / 2f;
+
+            float lowerLeft = SpawnPost(prefab, root, x + layout.LowerOffset,
+                -halfHeight, middleBottom - gap, obstacleScale);
+            float upperLeft = SpawnPost(prefab, root, x + layout.UpperOffset,
+                middleTop + gap, halfHeight, obstacleScale);
+            leftEdge = Mathf.Min(leftEdge, Mathf.Min(lowerLeft, upperLeft));
+
+            if (layout.HasMiddle)
+                leftEdge = Mathf.Min(leftEdge, SpawnPost(prefab, root, x, middleBottom, middleTop, obstacleScale));
+        }
+
+        if (alignToScreen)
+            root.position += Vector3.right * (root.position.x - leftEdge);
+
+        activeChunks.Enqueue((root, root.position, startDistance));
+    }
+
+    private float SpawnPost(GameObject prefab, Transform root, float x, float bottom, float top, float scale)
+    {
+        GameObject post = Instantiate(prefab, root);
+        Transform postTransform = post.transform;
+        postTransform.position = root.position + new Vector3(x, (bottom + top) / 2f, 0f);
+        postTransform.localScale *= scale;
+
+        // Move the whole chunk together.
+        if (post.TryGetComponent(out ObstacleMover horizontalMover))
+            horizontalMover.enabled = false;
+        if (post.TryGetComponent(out MovingYObstacle verticalMover))
+            verticalMover.enabled = false;
+
+        if (!post.TryGetComponent(out SpriteRenderer sprite) || sprite.bounds.size.y <= 0f)
+            return postTransform.position.x;
+
+        Vector3 postScale = postTransform.localScale;
+        postScale.y *= (top - bottom) / sprite.bounds.size.y;
+        postTransform.localScale = postScale;
+        postTransform.position += Vector3.up * (root.position.y + bottom - sprite.bounds.min.y);
+        return sprite.bounds.min.x;
+    }
+
+    private void SpawnRandomObstacle()
+    {
+        if (obstaclePrefabs == null || obstaclePrefabs.Count == 0)
+            return;
+
+        GameObject prefab = obstaclePrefabs[Random.Range(0, obstaclePrefabs.Count)];
+        if (prefab == null)
+            return;
+
+        Vector3 position = transform.position + Vector3.up * Random.Range(-heightOffset, heightOffset);
+        Instantiate(prefab, position, prefab.transform.rotation);
     }
 }

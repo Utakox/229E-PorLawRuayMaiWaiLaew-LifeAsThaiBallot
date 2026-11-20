@@ -142,7 +142,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f37a643c617ecbf4dbd5cb1f9ca7f40a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AirResistanceZone
-  zoneDragCoefficient: 3
+  zoneDragCoefficient: 0
+  forwardSpeed: 3
 --- !u!61 &248439635289138883
 BoxCollider2D:
   m_ObjectHideFlags: 0
