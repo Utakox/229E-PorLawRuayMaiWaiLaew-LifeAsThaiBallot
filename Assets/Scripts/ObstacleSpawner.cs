@@ -25,7 +25,10 @@ public class MasterObstacleSpawner : MonoBehaviour
     private Camera gameplayCamera;
     private float timer;
     private float distance;
-    private float nextChunkDistance;
+    
+    [SerializeField] private Sprite shieldSprite;
+    [SerializeField, Range(0f, 1f)] private float shieldSpawnChance = 0.45f;
+private float nextChunkDistance;
 
     private void Start()
     {
@@ -84,7 +87,7 @@ public class MasterObstacleSpawner : MonoBehaviour
             chunk.Root.position = chunk.Origin + Vector3.left * (distance - chunk.StartDistance);
     }
 
-    private void SpawnChunk(float startDistance)
+private void SpawnChunk(float startDistance)
     {
         float difficulty = Mathf.Clamp01(startDistance / Mathf.Max(0.1f, distanceToMaxDifficulty));
         float obstacleScale = Mathf.Lerp(chunkObstacleScale, maxDifficultyObstacleScale, difficulty);
@@ -102,6 +105,10 @@ public class MasterObstacleSpawner : MonoBehaviour
             halfHeight = gameplayCamera.orthographicSize;
         }
 
+        bool spawnShield = shieldSprite != null && Random.value < Mathf.Clamp01(shieldSpawnChance);
+        int shieldColumn = Random.Range(0, MapChunk.ColumnCount);
+        Vector3 shieldPosition = Vector3.zero;
+        bool hasShieldPosition = false;
         float leftEdge = root.position.x;
         for (int column = 0; column < MapChunk.ColumnCount; column++)
         {
@@ -121,13 +128,48 @@ public class MasterObstacleSpawner : MonoBehaviour
 
             if (layout.HasMiddle)
                 leftEdge = Mathf.Min(leftEdge, SpawnPost(prefab, root, x, middleBottom, middleTop, obstacleScale));
+
+            if (spawnShield && column == shieldColumn)
+            {
+                float shieldY = layout.HasMiddle
+                    ? (Random.value < 0.5f
+                        ? middleBottom - gap * 0.5f
+                        : middleTop + gap * 0.5f)
+                    : layout.CenterY;
+                shieldPosition = new Vector3(x + ColumnSpacing * 0.5f, shieldY, 0f);
+                hasShieldPosition = true;
+            }
         }
 
         if (alignToScreen)
             root.position += Vector3.right * (root.position.x - leftEdge);
 
+        if (hasShieldPosition)
+            SpawnShieldPickup(root, shieldPosition);
+
         activeChunks.Enqueue((root, root.position, startDistance));
     }
+
+private void SpawnShieldPickup(Transform chunkRoot, Vector3 localPosition)
+    {
+        GameObject pickup = new GameObject("Shield Pickup");
+        pickup.transform.SetParent(chunkRoot, false);
+        pickup.transform.localPosition = localPosition;
+
+        CircleCollider2D trigger = pickup.AddComponent<CircleCollider2D>();
+        trigger.isTrigger = true;
+        trigger.radius = 0.5f;
+
+        GameObject visual = new GameObject("SenSai Visual");
+        visual.transform.SetParent(pickup.transform, false);
+        visual.transform.localScale = Vector3.one * 0.25f;
+
+        SpriteRenderer spriteRenderer = visual.AddComponent<SpriteRenderer>();
+        spriteRenderer.sprite = shieldSprite;
+        spriteRenderer.sortingOrder = 5;
+        pickup.AddComponent<ShieldPickup>();
+    }
+
 
     private float SpawnPost(GameObject prefab, Transform root, float x, float bottom, float top, float scale)
     {

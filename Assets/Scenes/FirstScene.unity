@@ -282,6 +282,16 @@ MonoBehaviour:
   - {fileID: 8156916628628925562, guid: 28b2b715dde429f4190728d70e6e6a4e, type: 3}
   spawnRate: 60
   heightOffset: 0
+  useMapChunks: 0
+  laneSpacing: 6.4
+  columnSpacing: 6
+  scrollSpeed: 2.4
+  distanceToMaxDifficulty: 240
+  chunkObstacleScale: 0.38
+  maxDifficultyObstacleScale: 0.43
+  cleanupDistance: 55
+  shieldSprite: {fileID: 0}
+  shieldSpawnChance: 0.35
 --- !u!4 &386967886
 Transform:
   m_ObjectHideFlags: 0
@@ -685,6 +695,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -1323,6 +1334,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -1547,6 +1559,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -1615,6 +1628,8 @@ MonoBehaviour:
   chunkObstacleScale: 0.38
   maxDifficultyObstacleScale: 0.43
   cleanupDistance: 55
+  shieldSprite: {fileID: 6546495262339800856, guid: 0a8270d373bcd1247822963c75c0446b, type: 3}
+  shieldSpawnChance: 0.45
 --- !u!4 &1678107744
 Transform:
   m_ObjectHideFlags: 0
@@ -1653,7 +1668,7 @@ GameObject:
   m_IsActive: 1
 --- !u!212 &1708316571
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -1710,6 +1725,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!4 &1708316572
 Transform:
   m_ObjectHideFlags: 0
@@ -1740,7 +1756,10 @@ MonoBehaviour:
   flapForce: 6.5
   airDensity: 1.2
   dragCoefficient: 0.5
+  maxZoneAdvance: 5
   gameoverCanvas: {fileID: 2091912140}
+  hitInvulnerabilityDuration: 1.25
+  flickerInterval: 0.1
 --- !u!61 &1708316574
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2087,6 +2106,16 @@ MonoBehaviour:
   - {fileID: 3095059548907483745, guid: 1124ea89afb915c489fc4d598bbafec0, type: 3}
   spawnRate: 7
   heightOffset: 1.7
+  useMapChunks: 0
+  laneSpacing: 6.4
+  columnSpacing: 6
+  scrollSpeed: 2.4
+  distanceToMaxDifficulty: 240
+  chunkObstacleScale: 0.38
+  maxDifficultyObstacleScale: 0.43
+  cleanupDistance: 55
+  shieldSprite: {fileID: 0}
+  shieldSpawnChance: 0.35
 --- !u!4 &1795314935
 Transform:
   m_ObjectHideFlags: 0
@@ -2179,6 +2208,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -2418,6 +2448,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
