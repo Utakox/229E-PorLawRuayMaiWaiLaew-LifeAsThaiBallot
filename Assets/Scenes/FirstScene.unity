@@ -229,7 +229,7 @@ MonoBehaviour:
   backgrounds:
   - {fileID: 5260750666308694636, guid: f475dd4ac0e91584b9ae095f0572979f, type: 3}
   - {fileID: 2917249146457337290, guid: 88abf8de9d336ba4d8c13540e11986d1, type: 3}
-  - {fileID: 7485573915949787068, guid: c36744692d97b1b4e8694a5a4bdc083d, type: 3}
+  - {fileID: 1395973103311010617, guid: c11408214d2698a4f8bc725fe4cebca7, type: 3}
   switchInterval: 25
   fadeDuration: 1.5
   bgCurrent: {fileID: 1608393729}
@@ -337,7 +337,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 0627039158913144fbb6059b8c04c7de, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 1
+  m_Volume: 0.394
   m_Pitch: 1
   Loop: 1
   Mute: 0
