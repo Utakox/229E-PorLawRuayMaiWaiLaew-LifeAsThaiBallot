@@ -25,19 +25,31 @@ public class ZoneEffectManager : MonoBehaviour
     ConstantForce2D cf;
     Rigidbody2D rb;
 
-    void Start()
+    private void Awake()
     {
         cf = player.GetComponent<ConstantForce2D>();
-        cf.enabled = false;
         rb = player.GetComponent<Rigidbody2D>();
+    }
 
-        if (parliamentZone != null)
-            parliamentZone.SetActive(false);
-
-        if (zoneText != null)
-            zoneText.text = "";
-
+    private void OnEnable()
+    {
         bgManager.OnBackgroundChanged += HandleZoneChange;
+        HandleZoneChange(bgManager.CurrentIndex);
+    }
+
+    private void OnDisable()
+    {
+        if (bgManager != null)
+            bgManager.OnBackgroundChanged -= HandleZoneChange;
+
+        if (rb != null)
+            StopAllEffects();
+
+        if (typewriterCoroutine != null)
+        {
+            StopCoroutine(typewriterCoroutine);
+            typewriterCoroutine = null;
+        }
     }
 
     // ── Typewriter Effect ──
@@ -62,6 +74,9 @@ public class ZoneEffectManager : MonoBehaviour
 
     void ShowZoneText(string message)
     {
+        if (zoneText == null)
+            return;
+
         if (typewriterCoroutine != null)
             StopCoroutine(typewriterCoroutine);
 
@@ -85,7 +100,7 @@ public class ZoneEffectManager : MonoBehaviour
                 activeCoroutine = StartCoroutine(GravitationalPullLoop());
                 break;
 
-            case 2:
+            case MapChunk.StableZoneIndex:
                 Debug.Log("โซน: สตง!");
                 ShowZoneText("Entering Stable Zone | Constant Force Activated!");
                 if (parliamentZone != null)

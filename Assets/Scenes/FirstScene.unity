@@ -338,6 +338,7 @@ MonoBehaviour:
   fadeDuration: 1.5
   bgCurrent: {fileID: 1608393729}
   bgNext: {fileID: 1745168136}
+  chunkSpawner: {fileID: 1678107743}
 --- !u!4 &338818148
 Transform:
   m_ObjectHideFlags: 0
@@ -377,7 +378,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 386967884}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c3ff0bbde9028f4697a8925dad0d97f, type: 3}
   m_Name: 
@@ -1189,6 +1190,7 @@ MonoBehaviour:
   shootInterval: 27
   yRange: 3
   warningSound: {fileID: 8300000, guid: c63ed2c72585f1d4396bd3687bc4dc14, type: 3}
+  chunkSpawner: {fileID: 1678107743}
 --- !u!4 &1268299985
 Transform:
   m_ObjectHideFlags: 0
@@ -1732,6 +1734,8 @@ MonoBehaviour:
   chunkObstacleScale: 0.38
   maxDifficultyObstacleScale: 0.43
   cleanupDistance: 55
+  player: {fileID: 1708316572}
+  airResistancePrefab: {fileID: 8156916628628925562, guid: 28b2b715dde429f4190728d70e6e6a4e, type: 3}
   shieldSprite: {fileID: 6546495262339800856, guid: 0a8270d373bcd1247822963c75c0446b, type: 3}
   shieldSpawnChance: 0.45
 --- !u!4 &1678107744

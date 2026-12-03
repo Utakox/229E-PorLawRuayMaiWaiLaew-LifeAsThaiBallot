@@ -13,26 +13,66 @@ public class BackgroundManager : MonoBehaviour
     [Header("References")]
     public Image bgCurrent;
     public Image bgNext;
+    [SerializeField] private MasterObstacleSpawner chunkSpawner;
 
     public int CurrentIndex { get; private set; } = 0;
-    public System.Action<int> OnBackgroundChanged;
+    public event System.Action<int> OnBackgroundChanged;
 
-    private List<int> remainingPool = new List<int>();
+    private readonly List<int> remainingPool = new();
+    private Coroutine chunkFade;
 
-    void Start()
+    private void OnEnable()
     {
-        if (backgrounds.Count == 0) return;
+        if (chunkSpawner != null)
+            chunkSpawner.ChunkEntered += HandleChunkEntered;
 
-        CurrentIndex = 0;
+        if (backgrounds == null || backgrounds.Count == 0)
+            return;
+
+        ShowCurrentBackground();
+        if (chunkSpawner == null && backgrounds.Count > 1)
+        {
+            RefillPool();
+            StartCoroutine(SwitchLoop());
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (chunkSpawner != null)
+            chunkSpawner.ChunkEntered -= HandleChunkEntered;
+
+        StopAllCoroutines();
+        chunkFade = null;
+    }
+
+    private void HandleChunkEntered(MapChunk chunk)
+    {
+        int nextIndex = chunk.ZoneIndex;
+        if (nextIndex == CurrentIndex || backgrounds == null || nextIndex >= backgrounds.Count)
+            return;
+
+        if (chunkFade != null)
+        {
+            StopCoroutine(chunkFade);
+            ShowCurrentBackground();
+        }
+
+        SetCurrentIndex(nextIndex);
+        chunkFade = StartCoroutine(FadeToNext(nextIndex));
+    }
+
+    private void SetCurrentIndex(int index)
+    {
+        CurrentIndex = index;
+        OnBackgroundChanged?.Invoke(index);
+    }
+
+    private void ShowCurrentBackground()
+    {
         bgCurrent.sprite = backgrounds[CurrentIndex];
         bgCurrent.color = Color.white;
         bgNext.color = new Color(1, 1, 1, 0);
-
-        RefillPool();
-        StartCoroutine(SwitchLoop());
-
-        // แจ้ง ZoneEffectManager ตั้งแต่เริ่มเกม
-        OnBackgroundChanged?.Invoke(CurrentIndex);
     }
 
     void RefillPool()
@@ -54,7 +94,8 @@ public class BackgroundManager : MonoBehaviour
             int nextIndex = remainingPool[randomPick];
             remainingPool.RemoveAt(randomPick);
 
-            yield return StartCoroutine(FadeToNext(nextIndex));
+            yield return FadeToNext(nextIndex);
+            SetCurrentIndex(nextIndex);
         }
     }
 
@@ -76,7 +117,6 @@ public class BackgroundManager : MonoBehaviour
         bgCurrent.color = Color.white;
         bgNext.color = new Color(1, 1, 1, 0);
 
-        CurrentIndex = nextIndex;
-        OnBackgroundChanged?.Invoke(CurrentIndex);
+        chunkFade = null;
     }
 }

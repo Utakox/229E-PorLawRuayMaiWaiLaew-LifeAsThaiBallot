@@ -1,8 +1,49 @@
 using UnityEngine;
 
-internal static class MapChunk
+internal sealed class MapChunk
 {
     public const int ColumnCount = 3;
+    public const int StableZoneIndex = 2;
+    private const int ZoneCount = 3;
+    private const int ChunksBetweenAttacks = 3;
+
+    public Transform Root { get; }
+    public float StartDistance { get; }
+    public int ZoneIndex { get; }
+    public int ShieldColumn { get; }
+    public bool HasDissolutionAttack { get; }
+
+    private Vector3 origin;
+    private float entryX;
+    private bool entered;
+
+    public MapChunk(Transform root, float startDistance, int index, float shieldChance)
+    {
+        Root = root;
+        StartDistance = startDistance;
+        ZoneIndex = index % ZoneCount;
+        ShieldColumn = shieldChance > 0f && Random.value < shieldChance
+            ? Random.Range(0, ColumnCount)
+            : -1;
+        HasDissolutionAttack = (index + 1) % ChunksBetweenAttacks == 0;
+    }
+
+    public void SetOrigin(float leftEdge)
+    {
+        origin = Root.position;
+        entryX = leftEdge;
+    }
+
+    public bool Advance(float distance, float playerX)
+    {
+        float traveled = distance - StartDistance;
+        Root.position = origin + Vector3.left * traveled;
+        if (entered || entryX - traveled > playerX)
+            return false;
+
+        entered = true;
+        return true;
+    }
 
     public static (bool HasMiddle, float UpperOffset, float LowerOffset, float CenterY,
         float MiddleHalfHeight, float GapHeight) RollColumn(float columnSpacing, float viewHeight, float difficulty)

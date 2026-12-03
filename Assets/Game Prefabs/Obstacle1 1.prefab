@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8265255380594518697}
   - component: {fileID: 463976947391989822}
-  - component: {fileID: 2237409035640640323}
   - component: {fileID: 7452757522706625360}
   - component: {fileID: 8900262057237026583}
   m_Layer: 0
@@ -94,20 +93,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &2237409035640640323
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8843057029947702901}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e83adb1a1f4964943a3ab426554d1ea3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MovingObstacle
-  speed: 3.2
-  moveDistance: 3.1
 --- !u!114 &7452757522706625360
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -121,6 +106,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleMover
   moveSpeed: 2.4
+  oscillateVertically: 0
+  verticalSpeed: 3.2
+  verticalDistance: 3.1
 --- !u!61 &8900262057237026583
 BoxCollider2D:
   m_ObjectHideFlags: 0

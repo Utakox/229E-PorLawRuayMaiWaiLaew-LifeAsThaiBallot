@@ -8,10 +8,12 @@ public class DissolutionSpawner : MonoBehaviour
     public float shootInterval = 5f;
     public float yRange = 3f;
     public AudioClip warningSound;
+    [SerializeField] private MasterObstacleSpawner chunkSpawner;
 
     private AudioSource audioSource; // เพิ่ม AudioSource ที่ตัว Spawner เอง
+    private Coroutine chunkAttack;
 
-    private void Start()
+    private void Awake()
     {
         if (warningUI != null) warningUI.SetActive(false);
 
@@ -20,7 +22,31 @@ public class DissolutionSpawner : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.clip = warningSound;
 
-        StartCoroutine(ShootingRoutine());
+    }
+
+    private void OnEnable()
+    {
+        if (chunkSpawner != null)
+            chunkSpawner.ChunkEntered += HandleChunkEntered;
+        else
+            StartCoroutine(ShootingRoutine());
+    }
+
+    private void OnDisable()
+    {
+        if (chunkSpawner != null)
+            chunkSpawner.ChunkEntered -= HandleChunkEntered;
+
+        StopAllCoroutines();
+        chunkAttack = null;
+        if (audioSource != null)
+            SetWarning(false);
+    }
+
+    private void HandleChunkEntered(MapChunk chunk)
+    {
+        if (chunk.HasDissolutionAttack && chunkAttack == null)
+            chunkAttack = StartCoroutine(WarnAndShoot());
     }
 
     IEnumerator ShootingRoutine()
@@ -29,21 +55,28 @@ public class DissolutionSpawner : MonoBehaviour
         {
             yield return new WaitForSeconds(shootInterval);
 
-            // เล่นเสียงเตือน
-            if (audioSource != null && warningSound != null)
-            {
-                audioSource.Play();
-            }
-
-            if (warningUI != null) warningUI.SetActive(true);
-
-            yield return new WaitForSeconds(3f);
-
-            // หยุดเสียงแล้วซ่อน UI
-            audioSource.Stop();
-            if (warningUI != null) warningUI.SetActive(false);
-            SpawnPaper();
+            yield return WarnAndShoot();
         }
+    }
+
+    private IEnumerator WarnAndShoot()
+    {
+        SetWarning(true);
+        yield return new WaitForSeconds(3f);
+        SetWarning(false);
+        SpawnPaper();
+        chunkAttack = null;
+    }
+
+    private void SetWarning(bool show)
+    {
+        if (warningUI != null)
+            warningUI.SetActive(show);
+
+        if (show && warningSound != null)
+            audioSource.Play();
+        else
+            audioSource.Stop();
     }
 
     void SpawnPaper()

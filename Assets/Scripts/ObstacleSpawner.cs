@@ -19,16 +19,21 @@ public class MasterObstacleSpawner : MonoBehaviour
     [SerializeField, Min(0.01f)] private float chunkObstacleScale = 0.38f;
     [SerializeField, Min(0.01f)] private float maxDifficultyObstacleScale = 0.43f;
     [SerializeField, Min(0f)] private float cleanupDistance = 55f;
+    [SerializeField] private Transform player;
+    [SerializeField] private GameObject airResistancePrefab;
 
     private readonly List<GameObject> availablePrefabs = new();
-    private readonly Queue<(Transform Root, Vector3 Origin, float StartDistance)> activeChunks = new();
+    private readonly Queue<MapChunk> activeChunks = new();
     private Camera gameplayCamera;
     private float timer;
     private float distance;
     
     [SerializeField] private Sprite shieldSprite;
     [SerializeField, Range(0f, 1f)] private float shieldSpawnChance = 0.45f;
-private float nextChunkDistance;
+    private float nextChunkDistance;
+    private int nextChunkIndex;
+
+    internal event System.Action<MapChunk> ChunkEntered;
 
     private void Start()
     {
@@ -83,11 +88,15 @@ private float nextChunkDistance;
         while (activeChunks.Count > 0 && distance - activeChunks.Peek().StartDistance >= lifetimeDistance)
             Destroy(activeChunks.Dequeue().Root.gameObject);
 
+        float playerX = player != null ? player.position.x : float.NegativeInfinity;
         foreach (var chunk in activeChunks)
-            chunk.Root.position = chunk.Origin + Vector3.left * (distance - chunk.StartDistance);
+        {
+            if (chunk.Advance(distance, playerX))
+                ChunkEntered?.Invoke(chunk);
+        }
     }
 
-private void SpawnChunk(float startDistance)
+    private void SpawnChunk(float startDistance)
     {
         float difficulty = Mathf.Clamp01(startDistance / Mathf.Max(0.1f, distanceToMaxDifficulty));
         float obstacleScale = Mathf.Lerp(chunkObstacleScale, maxDifficultyObstacleScale, difficulty);
@@ -105,10 +114,9 @@ private void SpawnChunk(float startDistance)
             halfHeight = gameplayCamera.orthographicSize;
         }
 
-        bool spawnShield = shieldSprite != null && Random.value < Mathf.Clamp01(shieldSpawnChance);
-        int shieldColumn = Random.Range(0, MapChunk.ColumnCount);
+        var chunk = new MapChunk(root, startDistance, nextChunkIndex++,
+            shieldSprite != null ? Mathf.Clamp01(shieldSpawnChance) : 0f);
         Vector3 shieldPosition = Vector3.zero;
-        bool hasShieldPosition = false;
         float leftEdge = root.position.x;
         for (int column = 0; column < MapChunk.ColumnCount; column++)
         {
@@ -129,7 +137,7 @@ private void SpawnChunk(float startDistance)
             if (layout.HasMiddle)
                 leftEdge = Mathf.Min(leftEdge, SpawnPost(prefab, root, x, middleBottom, middleTop, obstacleScale));
 
-            if (spawnShield && column == shieldColumn)
+            if (column == chunk.ShieldColumn)
             {
                 float shieldY = layout.HasMiddle
                     ? (Random.value < 0.5f
@@ -137,20 +145,32 @@ private void SpawnChunk(float startDistance)
                         : middleTop + gap * 0.5f)
                     : layout.CenterY;
                 shieldPosition = new Vector3(x + ColumnSpacing * 0.5f, shieldY, 0f);
-                hasShieldPosition = true;
             }
         }
 
         if (alignToScreen)
-            root.position += Vector3.right * (root.position.x - leftEdge);
+        {
+            float alignment = root.position.x - leftEdge;
+            root.position += Vector3.right * alignment;
+            leftEdge += alignment;
+        }
 
-        if (hasShieldPosition)
+        if (chunk.ShieldColumn >= 0)
             SpawnShieldPickup(root, shieldPosition);
 
-        activeChunks.Enqueue((root, root.position, startDistance));
+        if (chunk.ZoneIndex == MapChunk.StableZoneIndex && airResistancePrefab != null)
+        {
+            GameObject airZone = Instantiate(airResistancePrefab, root);
+            airZone.transform.localPosition = Vector3.right * (ColumnSpacing * 1.5f);
+            if (airZone.TryGetComponent(out ObstacleMover mover))
+                mover.enabled = false;
+        }
+
+        chunk.SetOrigin(leftEdge);
+        activeChunks.Enqueue(chunk);
     }
 
-private void SpawnShieldPickup(Transform chunkRoot, Vector3 localPosition)
+    private void SpawnShieldPickup(Transform chunkRoot, Vector3 localPosition)
     {
         GameObject pickup = new GameObject("Shield Pickup");
         pickup.transform.SetParent(chunkRoot, false);
@@ -179,10 +199,8 @@ private void SpawnShieldPickup(Transform chunkRoot, Vector3 localPosition)
         postTransform.localScale *= scale;
 
         // Move the whole chunk together.
-        if (post.TryGetComponent(out ObstacleMover horizontalMover))
-            horizontalMover.enabled = false;
-        if (post.TryGetComponent(out MovingYObstacle verticalMover))
-            verticalMover.enabled = false;
+        if (post.TryGetComponent(out ObstacleMover mover))
+            mover.enabled = false;
 
         if (!post.TryGetComponent(out SpriteRenderer sprite) || sprite.bounds.size.y <= 0f)
             return postTransform.position.x;
