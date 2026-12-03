@@ -7,6 +7,7 @@ public class BallotController : MonoBehaviour
     public float flapForce = 12f;
     public float airDensity = 1.2f;
     public float dragCoefficient = 0.5f;
+    [SerializeField, Min(1f)] private float outOfBoundsY = 13f;
     private Rigidbody2D rb;
 
     [Header("Forward Boost Settings")]
@@ -43,13 +44,20 @@ public class BallotController : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (Time.timeScale > 0f && Input.GetKeyDown(KeyCode.Space))
             Flap();
     }
 
     void FixedUpdate()
     {
         if (isGameOver) return;
+
+        // ตอนโล่แตก Collider จะปิดชั่วคราว อาจทะลุกำแพงขอบฉากออกไปได้
+        if (Mathf.Abs(rb.position.y) > outOfBoundsY)
+        {
+            GameOver();
+            return;
+        }
 
         float totalDrag = Mathf.Max(0f, airDensity * dragCoefficient + zoneDragCoefficient);
         rb.AddForce(-rb.linearVelocity * totalDrag);

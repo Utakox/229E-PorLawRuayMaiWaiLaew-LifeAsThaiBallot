@@ -34,7 +34,11 @@ public class ZoneEffectManager : MonoBehaviour
     private void OnEnable()
     {
         bgManager.OnBackgroundChanged += HandleZoneChange;
-        HandleZoneChange(bgManager.CurrentIndex);
+
+        // ตอนเริ่มเกมรีเซ็ตค่าอย่างเดียว ข้อความโซนจะขึ้นเมื่อเปลี่ยนโซนจริงเท่านั้น
+        StopAllEffects();
+        if (zoneText != null)
+            zoneText.text = "";
     }
 
     private void OnDisable()
